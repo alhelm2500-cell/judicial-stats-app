@@ -24,7 +24,7 @@ jobs:
         run: flutter pub get
 
       - name: Create Android project files
-        run: flutter create . --platforms=android
+        run: flutter create --project-name judicial_stats_app . --platforms=android
 
       - name: Build release APK
         run: flutter build apk --release
