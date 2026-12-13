@@ -8,8 +8,18 @@ void main() {
 }
 
 const List<String> arabicMonths = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
 ];
 
 class JudicialStatsApp extends StatelessWidget {
@@ -45,7 +55,11 @@ class RolloverItem {
 
   RolloverItem({this.count = 0, this.date = '', this.type = 'مرافعة'});
 
-  Map<String, dynamic> toJson() => {'count': count, 'date': date, 'type': type};
+  Map<String, dynamic> toJson() => {
+        'count': count,
+        'date': date,
+        'type': type,
+      };
 
   factory RolloverItem.fromJson(Map<String, dynamic> json) => RolloverItem(
         count: (json['count'] as num?)?.toDouble() ?? 0,
@@ -176,12 +190,14 @@ class CourtSession {
       };
 
   factory CourtSession.fromJson(Map<String, dynamic> json) => CourtSession(
-        id: json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        id: json['id']?.toString() ??
+            DateTime.now().millisecondsSinceEpoch.toString(),
         day: (json['day'] as num?)?.toInt() ?? 1,
         month: (json['month'] as num?)?.toInt() ?? 1,
         year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
         type: json['type']?.toString() ?? 'مرافعة',
-        manualTotalIncoming: (json['manualTotalIncoming'] as num?)?.toDouble() ?? 0.0,
+        manualTotalIncoming:
+            (json['manualTotalIncoming'] as num?)?.toDouble() ?? 0.0,
         years: ((json['years'] as List<dynamic>?) ?? [])
             .whereType>()
             .map((e) => YearEntry.fromJson(e))
@@ -194,8 +210,11 @@ class AgendaModel {
   String name;
   List<CourtSession> sessions;
 
-  AgendaModel({required this.id, required this.name, List<CourtSession>? sessions})
-      : sessions = sessions ?? [];
+  AgendaModel({
+    required this.id,
+    required this.name,
+    List<CourtSession>? sessions,
+  }) : sessions = sessions ?? [];
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -251,9 +270,10 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       if (list.isNotEmpty) {
         setState(() {
           agendas = list;
-          activeAgendaId = decoded['activeAgendaId']?.toString().isNotEmpty == true
-              ? decoded['activeAgendaId'].toString()
-              : list.first.id;
+          activeAgendaId =
+              decoded['activeAgendaId']?.toString().isNotEmpty == true
+                  ? decoded['activeAgendaId'].toString()
+                  : list.first.id;
         });
         return;
       }
@@ -290,7 +310,10 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           decoration: const InputDecoration(hintText: 'اكتب اسم الأجندة'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
           ElevatedButton(
             onPressed: () async {
               final name = ctrl.text.trim();
@@ -343,7 +366,12 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                       value: month,
                       decoration: const InputDecoration(labelText: 'الشهر'),
                       items: List.generate(12, (i) => i + 1)
-                          .map((m) => DropdownMenuItem(value: m, child: Text(arabicMonths[m - 1])))
+                          .map(
+                            (m) => DropdownMenuItem(
+                              value: m,
+                              child: Text(arabicMonths[m - 1]),
+                            ),
+                          )
                           .toList(),
                       onChanged: (v) => setLocal(() => month = v ?? 1),
                     ),
@@ -369,7 +397,10 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 final y = int.tryParse(yearCtrl.text.trim()) ?? now.year;
@@ -402,7 +433,10 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF2C3E50),
         foregroundColor: Colors.white,
-        title: Text('⚖️ ${currentAgenda.name}', style: const TextStyle(fontSize: 16)),
+        title: Text(
+          '⚖️ ${currentAgenda.name}',
+          style: const TextStyle(fontSize: 16),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.note_add),
@@ -414,25 +448,42 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       drawer: Drawer(
         child: ListView(
           children: [
-            DrawerHeader(
-              decoration: const BoxDecoration(color: Color(0xFF2C3E50)),
+            const DrawerHeader(
+              decoration: BoxDecoration(color: Color(0xFF2C3E50)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
-                children: const [
-                  Text('الإحصائية القضائية', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                children: [
+                  Text(
+                    'الإحصائية القضائية',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   SizedBox(height: 4),
-                  Text('تطبيق موبايل أصلي (Flutter)', style: TextStyle(color: Colors.amber, fontSize: 12)),
+                  Text(
+                    'تطبيق موبايل أصلي (Flutter)',
+                    style: TextStyle(color: Colors.amber, fontSize: 12),
+                  ),
                 ],
               ),
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text('الأجندات المحفوظة', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(
+                'الأجندات المحفوظة',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             ...agendas.map(
               (a) => ListTile(
-                leading: Icon(a.id == activeAgendaId ? Icons.check_circle : Icons.folder_open),
+                leading: Icon(
+                  a.id == activeAgendaId
+                      ? Icons.check_circle
+                      : Icons.folder_open,
+                ),
                 title: Text(a.name),
                 subtitle: Text('${a.sessions.length} جلسة'),
                 onTap: () async {
@@ -471,8 +522,14 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
         currentIndex: selectedTabIndex,
         onTap: (idx) => setState(() => selectedTabIndex = idx),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: 'الجلسات'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'الإحصائيات'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_month),
+            label: 'الجلسات',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.bar_chart),
+            label: 'الإحصائيات',
+          ),
         ],
       ),
     );
@@ -483,7 +540,11 @@ class SessionsTabView extends StatelessWidget {
   final AgendaModel agenda;
   final Future<void> Function() onChanged;
 
-  const SessionsTabView({super.key, required this.agenda, required this.onChanged});
+  const SessionsTabView({
+    super.key,
+    required this.agenda,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -494,7 +555,11 @@ class SessionsTabView extends StatelessWidget {
     }
 
     final sorted = [...agenda.sessions]
-      ..sort((a, b) => b.year != a.year ? b.year.compareTo(a.year) : b.month.compareTo(a.month));
+      ..sort(
+        (a, b) => b.year != a.year
+            ? b.year.compareTo(a.year)
+            : b.month.compareTo(a.month),
+      );
 
     return ListView.builder(
       padding: const EdgeInsets.all(12),
@@ -507,16 +572,26 @@ class SessionsTabView extends StatelessWidget {
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: isJudgments ? Colors.purple : Colors.blue,
-              child: Text(isJudgments ? 'ح' : 'م', style: const TextStyle(color: Colors.white)),
+              child: Text(
+                isJudgments ? 'ح' : 'م',
+                style: const TextStyle(color: Colors.white),
+              ),
             ),
-            title: Text('جلسة ${s.type} - ${s.day} ${arabicMonths[s.month - 1]} ${s.year}'),
-            subtitle: Text('جملة المقدم: ${s.manualTotalIncoming.toInt()} | السنوات: ${s.years.length}'),
+            title: Text(
+              'جلسة ${s.type} - ${s.day} ${arabicMonths[s.month - 1]} ${s.year}',
+            ),
+            subtitle: Text(
+              'جملة المقدم: ${s.manualTotalIncoming.toInt()} | السنوات: ${s.years.length}',
+            ),
             trailing: const Icon(Icons.chevron_left),
             onTap: () async {
               await Navigator.push(
                 ctx,
                 MaterialPageRoute(
-                  builder: (_) => SessionDetailScreen(session: s, onSave: onChanged),
+                  builder: (_) => SessionDetailScreen(
+                    session: s,
+                    onSave: onChanged,
+                  ),
                 ),
               );
             },
@@ -531,7 +606,11 @@ class SessionDetailScreen extends StatefulWidget {
   final CourtSession session;
   final Future<void> Function() onSave;
 
-  const SessionDetailScreen({super.key, required this.session, required this.onSave});
+  const SessionDetailScreen({
+    super.key,
+    required this.session,
+    required this.onSave,
+  });
 
   @override
   State<SessionDetailScreen> createState() => _SessionDetailScreenState();
@@ -543,7 +622,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _manualCtrl = TextEditingController(text: widget.session.manualTotalIncoming.toStringAsFixed(0));
+    _manualCtrl = TextEditingController(
+      text: widget.session.manualTotalIncoming.toStringAsFixed(0),
+    );
   }
 
   void _addYear() {
@@ -558,7 +639,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           decoration: const InputDecoration(labelText: 'السنة القضائية'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
           ElevatedButton(
             onPressed: () {
               final y = int.tryParse(yrCtrl.text.trim()) ?? widget.session.year;
@@ -575,7 +659,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   }
 
   Future<void> _saveSession() async {
-    widget.session.manualTotalIncoming = double.tryParse(_manualCtrl.text.trim()) ?? 0;
+    widget.session.manualTotalIncoming =
+        double.tryParse(_manualCtrl.text.trim()) ?? 0;
     await widget.onSave();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -585,13 +670,18 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalYearsOutgoing = widget.session.years.fold(0.0, (sum, y) => sum + y.totalOutgoing);
+    final totalYearsOutgoing = widget.session.years.fold(
+      0.0,
+      (sum, y) => sum + y.totalOutgoing,
+    );
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF2C3E50),
         foregroundColor: Colors.white,
-        title: Text('جلسة ${widget.session.type} (${widget.session.day}/${widget.session.month}/${widget.session.year})'),
+        title: Text(
+          'جلسة ${widget.session.type} (${widget.session.day}/${widget.session.month}/${widget.session.year})',
+        ),
         actions: [
           IconButton(icon: const Icon(Icons.save), onPressed: _saveSession),
         ],
@@ -605,7 +695,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('جملة المقدم للجلسة (يدوياً)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'جملة المقدم للجلسة (يدوياً)',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _manualCtrl,
@@ -629,7 +722,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             (y) => Card(
               child: ListTile(
                 title: Text('سنة ${y.year}'),
-                subtitle: Text('الداخل: ${y.totalIncoming.toInt()} | الخارج: ${y.totalOutgoing.toInt()}'),
+                subtitle: Text(
+                  'الداخل: ${y.totalIncoming.toInt()} | الخارج: ${y.totalOutgoing.toInt()}',
+                ),
               ),
             ),
           ),
@@ -649,10 +744,16 @@ class StatsTabView extends StatelessWidget {
 
     for (final s in agenda.sessions) {
       for (final y in s.years) {
-        byYear.putIfAbsent(y.year, () => {'incoming': 0, 'shatb': 0, 'outgoing': 0});
-        byYear[y.year]!['incoming'] = (byYear[y.year]!['incoming'] ?? 0) + y.totalIncoming;
-        byYear[y.year]!['shatb'] = (byYear[y.year]!['shatb'] ?? 0) + (y.simpleResults['شطب'] ?? 0);
-        byYear[y.year]!['outgoing'] = (byYear[y.year]!['outgoing'] ?? 0) + y.totalOutgoing;
+        byYear.putIfAbsent(
+          y.year,
+          () => {'incoming': 0, 'shatb': 0, 'outgoing': 0},
+        );
+        byYear[y.year]!['incoming'] =
+            (byYear[y.year]!['incoming'] ?? 0) + y.totalIncoming;
+        byYear[y.year]!['shatb'] =
+            (byYear[y.year]!['shatb'] ?? 0) + (y.simpleResults['شطب'] ?? 0);
+        byYear[y.year]!['outgoing'] =
+            (byYear[y.year]!['outgoing'] ?? 0) + y.totalOutgoing;
       }
     }
 
@@ -661,7 +762,10 @@ class StatsTabView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const Text('كشف الإنتاج الأساسي حسب السنة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text(
+          'كشف الإنتاج الأساسي حسب السنة',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -674,12 +778,14 @@ class StatsTabView extends StatelessWidget {
             ],
             rows: years
                 .map(
-                  (yr) => DataRow(cells: [
-                    DataCell(Text('$yr')),
-                    DataCell(Text('${byYear[yr]!['incoming']!.toInt()}')),
-                    DataCell(Text('${byYear[yr]!['shatb']!.toInt()}')),
-                    DataCell(Text('${byYear[yr]!['outgoing']!.toInt()}')),
-                  ]),
+                  (yr) => DataRow(
+                    cells: [
+                      DataCell(Text('$yr')),
+                      DataCell(Text('${byYear[yr]!['incoming']!.toInt()}')),
+                      DataCell(Text('${byYear[yr]!['shatb']!.toInt()}')),
+                      DataCell(Text('${byYear[yr]!['outgoing']!.toInt()}')),
+                    ],
+                  ),
                 )
                 .toList(),
           ),
