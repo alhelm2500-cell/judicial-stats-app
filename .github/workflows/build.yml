@@ -26,6 +26,16 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Cache Gradle packages and wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -36,8 +46,19 @@ jobs:
           fi
           find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" \) -exec sed -i "s/1\.7\.[0-9]\+/1.9.22/g; s/1\.8\.[0-9]\+/1.9.22/g" {} +
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK with retry on rate limit
+        run: |
+          set -e
+          for delay in 0 10 20 40; do
+            if [ "$delay" -gt 0 ]; then
+              echo "Waiting ${delay}s before retrying flutter build apk --release..."
+              sleep "$delay"
+            fi
+            if flutter build apk --release; then
+              exit 0
+            fi
+          done
+          exit 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
