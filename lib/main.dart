@@ -7,18 +7,18 @@ void main() {
   runApp(const JudicialStatsApp());
 }
 
-List> asMapList(dynamic raw) {
+List asMapList(dynamic raw) {
   if (raw is! List) return const [];
-  final result = >[];
+  final result = [];
   for (final item in raw) {
     if (item is Map) {
-      result.add(Map<String, dynamic>.from(item));
+      result.add(Map.from(item));
     }
   }
   return result;
 }
 
-const List<String> arabicMonths = [
+const arabicMonths = [
   'يناير',
   'فبراير',
   'مارس',
@@ -66,56 +66,59 @@ class RolloverItem {
 
   RolloverItem({this.count = 0, this.date = '', this.type = 'مرافعة'});
 
-  Map<String, dynamic> toJson() => {
+  Map toJson() => {
         'count': count,
         'date': date,
         'type': type,
       };
 
-  factory RolloverItem.fromJson(Map<String, dynamic> json) => RolloverItem(
-        count: (json['count'] as num?)?.toDouble() ?? 0,
-        date: json['date']?.toString() ?? '',
-        type: json['type']?.toString() ?? 'مرافعة',
-      );
+  factory RolloverItem.fromJson(dynamic json) {
+    final m = json is Map ? json : const {};
+    return RolloverItem(
+      count: (m['count'] as num?)?.toDouble() ?? 0,
+      date: m['date']?.toString() ?? '',
+      type: m['type']?.toString() ?? 'مرافعة',
+    );
+  }
 }
 
 class YearEntry {
   int year;
-  Map<String, double> incoming;
-  Map<String, double> simpleResults;
-  Map<String, List<RolloverItem>> rollovers;
+  Map incoming;
+  Map simpleResults;
+  Map rollovers;
 
   YearEntry({
     required this.year,
-    Map<String, double>? incoming,
-    Map<String, double>? simpleResults,
-    Map<String, List<RolloverItem>>? rollovers,
+    Map? incoming,
+    Map? simpleResults,
+    Map? rollovers,
   })  : incoming = incoming ??
             {
-              'jadid': 0,
-              'tajdid': 0,
-              'muajjal_radd': 0,
-              'muajjal_jazai': 0,
-              'muajjal_taliqi': 0,
-              'muajjal_ittifaqi': 0,
-              'muajjal_inqita': 0,
-              'muad_istinaf': 0,
-              'taqsir_count': 0,
-              'ihala_from': 0,
-              'ihala_to': 0,
-              'fromOutside': 0,
+              'jadid': 0.0,
+              'tajdid': 0.0,
+              'muajjal_radd': 0.0,
+              'muajjal_jazai': 0.0,
+              'muajjal_taliqi': 0.0,
+              'muajjal_ittifaqi': 0.0,
+              'muajjal_inqita': 0.0,
+              'muad_istinaf': 0.0,
+              'taqsir_count': 0.0,
+              'ihala_from': 0.0,
+              'ihala_to': 0.0,
+              'fromOutside': 0.0,
             },
         simpleResults = simpleResults ??
             {
-              'شطب': 0,
-              'قطعي_شكلي': 0,
-              'قطعي_موضوعي': 0,
-              'قطعي_صلح': 0,
-              'وقف_جزائي': 0,
-              'وقف_تعليقي': 0,
-              'وقف_اتفاقي': 0,
-              'انقطاع_سير': 0,
-              'وقف_لحين_الفصل_في_الرد': 0,
+              'شطب': 0.0,
+              'قطعي_شكلي': 0.0,
+              'قطعي_موضوعي': 0.0,
+              'قطعي_صلح': 0.0,
+              'وقف_جزائي': 0.0,
+              'وقف_تعليقي': 0.0,
+              'وقف_اتفاقي': 0.0,
+              'انقطاع_سير': 0.0,
+              'وقف_لحين_الفصل_في_الرد': 0.0,
             },
         rollovers = rollovers ??
             {
@@ -127,44 +130,75 @@ class YearEntry {
               'مؤجل_أخرى': [],
             };
 
-  double get totalIncoming => incoming.values.fold(0.0, (a, b) => a + b);
+  double get totalIncoming {
+    double s = 0.0;
+    for (final v in incoming.values) {
+      s += (v as num?)?.toDouble() ?? 0.0;
+    }
+    return s;
+  }
 
   double get totalOutgoing {
-    double s = simpleResults.values.fold(0.0, (a, b) => a + b);
+    double s = 0.0;
+    for (final v in simpleResults.values) {
+      s += (v as num?)?.toDouble() ?? 0.0;
+    }
     for (final list in rollovers.values) {
-      for (final item in list) {
-        s += item.count;
+      if (list is List) {
+        for (final item in list) {
+          if (item is RolloverItem) {
+            s += item.count;
+          }
+        }
       }
     }
     return s;
   }
 
-  Map<String, dynamic> toJson() => {
-        'year': year,
-        'incoming': incoming,
-        'simpleResults': simpleResults,
-        'rollovers': rollovers.map(
-          (k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()),
-        ),
-      };
-
-  factory YearEntry.fromJson(Map<String, dynamic> json) {
-    final rawRollovers = json['rollovers'] as Map<String, dynamic>? ?? {};
-    final parsedRollovers = <String, List<RolloverItem>>{};
-    rawRollovers.forEach((k, v) {
+  Map toJson() {
+    final rollJson = {};
+    rollovers.forEach((k, v) {
       if (v is List) {
-        parsedRollovers[k] = asMapList(v)
-            .map((e) => RolloverItem.fromJson(e))
-            .toList();
+        rollJson[k] = v.map((e) => e is RolloverItem ? e.toJson() : e).toList();
+      } else {
+        rollJson[k] = v;
       }
+    });
+    return {
+      'year': year,
+      'incoming': incoming,
+      'simpleResults': simpleResults,
+      'rollovers': rollJson,
+    };
+  }
+
+  factory YearEntry.fromJson(dynamic json) {
+    final m = json is Map ? json : const {};
+    final rawRollovers =
+        m['rollovers'] is Map ? m['rollovers'] as Map : const {};
+    final parsedRollovers = {};
+    rawRollovers.forEach((k, v) {
+      parsedRollovers[k] =
+          asMapList(v).map((e) => RolloverItem.fromJson(e)).toList();
+    });
+
+    final rawInc = m['incoming'] is Map ? m['incoming'] as Map : const {};
+    final parsedInc = {};
+    rawInc.forEach((k, v) {
+      parsedInc[k] = (v as num?)?.toDouble() ?? 0.0;
+    });
+
+    final rawSim =
+        m['simpleResults'] is Map ? m['simpleResults'] as Map : const {};
+    final parsedSim = {};
+    rawSim.forEach((k, v) {
+      parsedSim[k] = (v as num?)?.toDouble() ?? 0.0;
     });
 
     return YearEntry(
-      year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
-      incoming: ((json['incoming'] as Map<String, dynamic>?) ?? {})
-          .map((k, v) => MapEntry(k, (v as num?)?.toDouble() ?? 0.0)),
-      simpleResults: ((json['simpleResults'] as Map<String, dynamic>?) ?? {})
-          .map((k, v) => MapEntry(k, (v as num?)?.toDouble() ?? 0.0)),
+      year: (m['year'] as num?)?.toInt() ?? DateTime.now().year,
+      incoming: parsedInc,
+      simpleResults: parsedSim,
       rollovers: parsedRollovers,
     );
   }
@@ -177,7 +211,7 @@ class CourtSession {
   int year;
   String type;
   double manualTotalIncoming;
-  List<YearEntry> years;
+  List years;
 
   CourtSession({
     required this.id,
@@ -186,70 +220,74 @@ class CourtSession {
     required this.year,
     required this.type,
     this.manualTotalIncoming = 0,
-    List<YearEntry>? years,
+    List? years,
   }) : years = years ?? [];
 
-  Map<String, dynamic> toJson() => {
+  Map toJson() => {
         'id': id,
         'day': day,
         'month': month,
         'year': year,
         'type': type,
         'manualTotalIncoming': manualTotalIncoming,
-        'years': years.map((y) => y.toJson()).toList(),
+        'years': years.map((y) => y is YearEntry ? y.toJson() : y).toList(),
       };
 
-  factory CourtSession.fromJson(Map<String, dynamic> json) => CourtSession(
-        id: json['id']?.toString() ??
-            DateTime.now().millisecondsSinceEpoch.toString(),
-        day: (json['day'] as num?)?.toInt() ?? 1,
-        month: (json['month'] as num?)?.toInt() ?? 1,
-        year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
-        type: json['type']?.toString() ?? 'مرافعة',
-        manualTotalIncoming:
-            (json['manualTotalIncoming'] as num?)?.toDouble() ?? 0.0,
-        years: asMapList(json['years'])
-            .map((e) => YearEntry.fromJson(e))
-            .toList(),
-      );
+  factory CourtSession.fromJson(dynamic json) {
+    final m = json is Map ? json : const {};
+    return CourtSession(
+      id: m['id']?.toString() ??
+          DateTime.now().millisecondsSinceEpoch.toString(),
+      day: (m['day'] as num?)?.toInt() ?? 1,
+      month: (m['month'] as num?)?.toInt() ?? 1,
+      year: (m['year'] as num?)?.toInt() ?? DateTime.now().year,
+      type: m['type']?.toString() ?? 'مرافعة',
+      manualTotalIncoming:
+          (m['manualTotalIncoming'] as num?)?.toDouble() ?? 0.0,
+      years: asMapList(m['years']).map((e) => YearEntry.fromJson(e)).toList(),
+    );
+  }
 }
 
 class AgendaModel {
   String id;
   String name;
-  List<CourtSession> sessions;
+  List sessions;
 
   AgendaModel({
     required this.id,
     required this.name,
-    List<CourtSession>? sessions,
+    List? sessions,
   }) : sessions = sessions ?? [];
 
-  Map<String, dynamic> toJson() => {
+  Map toJson() => {
         'id': id,
         'name': name,
-        'sessions': sessions.map((s) => s.toJson()).toList(),
+        'sessions':
+            sessions.map((s) => s is CourtSession ? s.toJson() : s).toList(),
       };
 
-  factory AgendaModel.fromJson(Map<String, dynamic> json) => AgendaModel(
-        id: json['id']?.toString() ?? '',
-        name: json['name']?.toString() ?? 'أجندة',
-        sessions: asMapList(json['sessions'])
-            .map((e) => CourtSession.fromJson(e))
-            .toList(),
-      );
+  factory AgendaModel.fromJson(dynamic json) {
+    final m = json is Map ? json : const {};
+    return AgendaModel(
+      id: m['id']?.toString() ?? '',
+      name: m['name']?.toString() ?? 'أجندة',
+      sessions:
+          asMapList(m['sessions']).map((e) => CourtSession.fromJson(e)).toList(),
+    );
+  }
 }
 
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
   @override
-  State<HomeShellScreen> createState() => _HomeShellScreenState();
+  State createState() => _HomeShellScreenState();
 }
 
-class _HomeShellScreenState extends State<HomeShellScreen> {
-  static const String _storageKey = 'judicial_stats_agendas_v1';
-  List<AgendaModel> agendas = [];
+class _HomeShellScreenState extends State {
+  static const _storageKey = 'judicial_stats_agendas_v1';
+  List agendas = [];
   String activeAgendaId = '';
   int selectedTabIndex = 0;
 
@@ -261,26 +299,25 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
 
   AgendaModel get currentAgenda {
     return agendas.firstWhere(
-      (a) => a.id == activeAgendaId,
+      (a) => a is AgendaModel && a.id == activeAgendaId,
       orElse: () => agendas.first,
     );
   }
 
-  Future<void> _loadData() async {
+  Future _loadData() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
     if (raw != null && raw.isNotEmpty) {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final list = asMapList(decoded['agendas'])
-          .map((e) => AgendaModel.fromJson(e))
-          .toList();
+      final decoded = jsonDecode(raw);
+      final m = decoded is Map ? decoded : const {};
+      final list =
+          asMapList(m['agendas']).map((e) => AgendaModel.fromJson(e)).toList();
       if (list.isNotEmpty) {
         setState(() {
           agendas = list;
-          activeAgendaId =
-              decoded['activeAgendaId']?.toString().isNotEmpty == true
-                  ? decoded['activeAgendaId'].toString()
-                  : list.first.id;
+          activeAgendaId = m['activeAgendaId']?.toString().isNotEmpty == true
+              ? m['activeAgendaId'].toString()
+              : (list.first as AgendaModel).id;
         });
         return;
       }
@@ -294,13 +331,14 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     await _saveData();
   }
 
-  Future<void> _saveData() async {
+  Future _saveData() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _storageKey,
       jsonEncode({
         'activeAgendaId': activeAgendaId,
-        'agendas': agendas.map((a) => a.toJson()).toList(),
+        'agendas':
+            agendas.map((a) => a is AgendaModel ? a.toJson() : a).toList(),
       }),
     );
     setState(() {});
@@ -357,7 +395,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<int>(
+                    child: DropdownButtonFormField(
                       value: day,
                       decoration: const InputDecoration(labelText: 'اليوم'),
                       items: List.generate(31, (i) => i + 1)
@@ -369,7 +407,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
-                    child: DropdownButtonFormField<int>(
+                    child: DropdownButtonFormField(
                       value: month,
                       decoration: const InputDecoration(labelText: 'الشهر'),
                       items: List.generate(12, (i) => i + 1)
@@ -392,7 +430,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                 decoration: const InputDecoration(labelText: 'السنة'),
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField(
                 value: type,
                 decoration: const InputDecoration(labelText: 'نوع الجلسة'),
                 items: const [
@@ -484,8 +522,9 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
-            ...agendas.map(
-              (a) => ListTile(
+            ...agendas.map((item) {
+              final a = item as AgendaModel;
+              return ListTile(
                 leading: Icon(
                   a.id == activeAgendaId
                       ? Icons.check_circle
@@ -498,8 +537,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                   await _saveData();
                   if (context.mounted) Navigator.pop(context);
                 },
-              ),
-            ),
+              );
+            }),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.add),
@@ -545,7 +584,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
 
 class SessionsTabView extends StatelessWidget {
   final AgendaModel agenda;
-  final Future<void> Function() onChanged;
+  final Future Function() onChanged;
 
   const SessionsTabView({
     super.key,
@@ -561,18 +600,19 @@ class SessionsTabView extends StatelessWidget {
       );
     }
 
-    final sorted = [...agenda.sessions]
-      ..sort(
-        (a, b) => b.year != a.year
-            ? b.year.compareTo(a.year)
-            : b.month.compareTo(a.month),
-      );
+    final sorted = [...agenda.sessions]..sort((a, b) {
+        final sa = a as CourtSession;
+        final sb = b as CourtSession;
+        return sb.year != sa.year
+            ? sb.year.compareTo(sa.year)
+            : sb.month.compareTo(sa.month);
+      });
 
     return ListView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: sorted.length,
       itemBuilder: (ctx, i) {
-        final s = sorted[i];
+        final s = sorted[i] as CourtSession;
         final isJudgments = s.type == 'أحكام';
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
@@ -611,7 +651,7 @@ class SessionsTabView extends StatelessWidget {
 
 class SessionDetailScreen extends StatefulWidget {
   final CourtSession session;
-  final Future<void> Function() onSave;
+  final Future Function() onSave;
 
   const SessionDetailScreen({
     super.key,
@@ -620,22 +660,24 @@ class SessionDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<SessionDetailScreen> createState() => _SessionDetailScreenState();
+  State createState() => _SessionDetailScreenState();
 }
 
-class _SessionDetailScreenState extends State<SessionDetailScreen> {
+class _SessionDetailScreenState extends State {
   late TextEditingController _manualCtrl;
 
   @override
   void initState() {
     super.initState();
+    final sWidget = widget as SessionDetailScreen;
     _manualCtrl = TextEditingController(
-      text: widget.session.manualTotalIncoming.toStringAsFixed(0),
+      text: sWidget.session.manualTotalIncoming.toStringAsFixed(0),
     );
   }
 
   void _addYear() {
-    final yrCtrl = TextEditingController(text: widget.session.year.toString());
+    final sWidget = widget as SessionDetailScreen;
+    final yrCtrl = TextEditingController(text: sWidget.session.year.toString());
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -652,9 +694,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              final y = int.tryParse(yrCtrl.text.trim()) ?? widget.session.year;
+              final y =
+                  int.tryParse(yrCtrl.text.trim()) ?? sWidget.session.year;
               setState(() {
-                widget.session.years.add(YearEntry(year: y));
+                sWidget.session.years.add(YearEntry(year: y));
               });
               Navigator.pop(ctx);
             },
@@ -665,10 +708,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     );
   }
 
-  Future<void> _saveSession() async {
-    widget.session.manualTotalIncoming =
+  Future _saveSession() async {
+    final sWidget = widget as SessionDetailScreen;
+    sWidget.session.manualTotalIncoming =
         double.tryParse(_manualCtrl.text.trim()) ?? 0;
-    await widget.onSave();
+    await sWidget.onSave();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تم حفظ بيانات الجلسة بنجاح')),
@@ -677,17 +721,20 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalYearsOutgoing = widget.session.years.fold(
-      0.0,
-      (sum, y) => sum + y.totalOutgoing,
-    );
+    final sWidget = widget as SessionDetailScreen;
+    double totalYearsOutgoing = 0.0;
+    for (final item in sWidget.session.years) {
+      if (item is YearEntry) {
+        totalYearsOutgoing += item.totalOutgoing;
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF2C3E50),
         foregroundColor: Colors.white,
         title: Text(
-          'جلسة ${widget.session.type} (${widget.session.day}/${widget.session.month}/${widget.session.year})',
+          'جلسة ${sWidget.session.type} (${sWidget.session.day}/${sWidget.session.month}/${sWidget.session.year})',
         ),
         actions: [
           IconButton(icon: const Icon(Icons.save), onPressed: _saveSession),
@@ -725,16 +772,17 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             label: const Text('إضافة سنة جديدة'),
           ),
           const SizedBox(height: 8),
-          ...widget.session.years.map(
-            (y) => Card(
+          ...sWidget.session.years.map((item) {
+            final y = item as YearEntry;
+            return Card(
               child: ListTile(
                 title: Text('سنة ${y.year}'),
                 subtitle: Text(
                   'الداخل: ${y.totalIncoming.toInt()} | الخارج: ${y.totalOutgoing.toInt()}',
                 ),
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );
@@ -747,20 +795,23 @@ class StatsTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Map<int, Map<String, double>> byYear = {};
+    final byYear = {};
 
-    for (final s in agenda.sessions) {
-      for (final y in s.years) {
+    for (final sItem in agenda.sessions) {
+      final s = sItem as CourtSession;
+      for (final yItem in s.years) {
+        final y = yItem as YearEntry;
         byYear.putIfAbsent(
           y.year,
-          () => {'incoming': 0, 'shatb': 0, 'outgoing': 0},
+          () => {'incoming': 0.0, 'shatb': 0.0, 'outgoing': 0.0},
         );
-        byYear[y.year]!['incoming'] =
-            (byYear[y.year]!['incoming'] ?? 0) + y.totalIncoming;
-        byYear[y.year]!['shatb'] =
-            (byYear[y.year]!['shatb'] ?? 0) + (y.simpleResults['شطب'] ?? 0);
-        byYear[y.year]!['outgoing'] =
-            (byYear[y.year]!['outgoing'] ?? 0) + y.totalOutgoing;
+        final row = byYear[y.year] as Map;
+        row['incoming'] = ((row['incoming'] as num?)?.toDouble() ?? 0.0) +
+            y.totalIncoming;
+        row['shatb'] = ((row['shatb'] as num?)?.toDouble() ?? 0.0) +
+            ((y.simpleResults['شطب'] as num?)?.toDouble() ?? 0.0);
+        row['outgoing'] = ((row['outgoing'] as num?)?.toDouble() ?? 0.0) +
+            y.totalOutgoing;
       }
     }
 
@@ -783,18 +834,20 @@ class StatsTabView extends StatelessWidget {
               DataColumn(label: Text('الشطب')),
               DataColumn(label: Text('إجمالي الخارج')),
             ],
-            rows: years
-                .map(
-                  (yr) => DataRow(
-                    cells: [
-                      DataCell(Text('$yr')),
-                      DataCell(Text('${byYear[yr]!['incoming']!.toInt()}')),
-                      DataCell(Text('${byYear[yr]!['shatb']!.toInt()}')),
-                      DataCell(Text('${byYear[yr]!['outgoing']!.toInt()}')),
-                    ],
-                  ),
-                )
-                .toList(),
+            rows: years.map((yr) {
+              final row = byYear[yr] as Map;
+              final inc = ((row['incoming'] as num?)?.toDouble() ?? 0.0).toInt();
+              final shatb = ((row['shatb'] as num?)?.toDouble() ?? 0.0).toInt();
+              final out = ((row['outgoing'] as num?)?.toDouble() ?? 0.0).toInt();
+              return DataRow(
+                cells: [
+                  DataCell(Text('$yr')),
+                  DataCell(Text('$inc')),
+                  DataCell(Text('$shatb')),
+                  DataCell(Text('$out')),
+                ],
+              );
+            }).toList(),
           ),
         ),
       ],
