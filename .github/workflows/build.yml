@@ -29,10 +29,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Ensure Android project and Kotlin 1.9.22 compatibility
+      - name: Ensure Android project with valid Dart package name and Kotlin 1.9.22
         run: |
           if [ ! -d "android" ]; then
-            flutter create --platforms=android .
+            flutter create --platforms=android --project-name judicial_stats_app .
           fi
           find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" \) -exec sed -i "s/1\.7\.[0-9]\+/1.9.22/g; s/1\.8\.[0-9]\+/1.9.22/g" {} +
 
