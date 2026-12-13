@@ -7,6 +7,17 @@ void main() {
   runApp(const JudicialStatsApp());
 }
 
+List> asMapList(dynamic raw) {
+  if (raw is! List) return const [];
+  final result = >[];
+  for (final item in raw) {
+    if (item is Map) {
+      result.add(Map<String, dynamic>.from(item));
+    }
+  }
+  return result;
+}
+
 const List<String> arabicMonths = [
   'يناير',
   'فبراير',
@@ -142,9 +153,7 @@ class YearEntry {
     final parsedRollovers = <String, List<RolloverItem>>{};
     rawRollovers.forEach((k, v) {
       if (v is List) {
-        parsedRollovers[k] = v
-            .where((e) => e is Map<String, dynamic>)
-            .cast>()
+        parsedRollovers[k] = asMapList(v)
             .map((e) => RolloverItem.fromJson(e))
             .toList();
       }
@@ -166,7 +175,7 @@ class CourtSession {
   int day;
   int month;
   int year;
-  String type; // مرافعة أو أحكام
+  String type;
   double manualTotalIncoming;
   List<YearEntry> years;
 
@@ -199,9 +208,7 @@ class CourtSession {
         type: json['type']?.toString() ?? 'مرافعة',
         manualTotalIncoming:
             (json['manualTotalIncoming'] as num?)?.toDouble() ?? 0.0,
-        years: ((json['years'] as List<dynamic>?) ?? [])
-            .where((e) => e is Map<String, dynamic>)
-            .cast>()
+        years: asMapList(json['years'])
             .map((e) => YearEntry.fromJson(e))
             .toList(),
       );
@@ -227,9 +234,7 @@ class AgendaModel {
   factory AgendaModel.fromJson(Map<String, dynamic> json) => AgendaModel(
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? 'أجندة',
-        sessions: ((json['sessions'] as List<dynamic>?) ?? [])
-            .where((e) => e is Map<String, dynamic>)
-            .cast>()
+        sessions: asMapList(json['sessions'])
             .map((e) => CourtSession.fromJson(e))
             .toList(),
       );
@@ -266,9 +271,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     final raw = prefs.getString(_storageKey);
     if (raw != null && raw.isNotEmpty) {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final list = ((decoded['agendas'] as List<dynamic>?) ?? [])
-          .where((e) => e is Map<String, dynamic>)
-          .cast>()
+      final list = asMapList(decoded['agendas'])
           .map((e) => AgendaModel.fromJson(e))
           .toList();
       if (list.isNotEmpty) {
