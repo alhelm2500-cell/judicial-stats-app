@@ -143,7 +143,8 @@ class YearEntry {
     rawRollovers.forEach((k, v) {
       if (v is List) {
         parsedRollovers[k] = v
-            .whereType>()
+            .where((e) => e is Map<String, dynamic>)
+            .cast>()
             .map((e) => RolloverItem.fromJson(e))
             .toList();
       }
@@ -199,7 +200,8 @@ class CourtSession {
         manualTotalIncoming:
             (json['manualTotalIncoming'] as num?)?.toDouble() ?? 0.0,
         years: ((json['years'] as List<dynamic>?) ?? [])
-            .whereType>()
+            .where((e) => e is Map<String, dynamic>)
+            .cast>()
             .map((e) => YearEntry.fromJson(e))
             .toList(),
       );
@@ -226,7 +228,8 @@ class AgendaModel {
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? 'أجندة',
         sessions: ((json['sessions'] as List<dynamic>?) ?? [])
-            .whereType>()
+            .where((e) => e is Map<String, dynamic>)
+            .cast>()
             .map((e) => CourtSession.fromJson(e))
             .toList(),
       );
@@ -264,7 +267,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     if (raw != null && raw.isNotEmpty) {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final list = ((decoded['agendas'] as List<dynamic>?) ?? [])
-          .whereType>()
+          .where((e) => e is Map<String, dynamic>)
+          .cast>()
           .map((e) => AgendaModel.fromJson(e))
           .toList();
       if (list.isNotEmpty) {
