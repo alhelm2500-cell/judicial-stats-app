@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -39,17 +39,49 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Ensure Android project with valid Dart package name and Kotlin 1.9.22
+      - name: Ensure Android project and align Kotlin 1.9.22
         run: |
+          set -e
           if [ ! -d "android" ]; then
             flutter create --platforms=android --project-name judicial_stats_app .
           fi
-          find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" \) -exec sed -i "s/1\.7\.[0-9]\+/1.9.22/g; s/1\.8\.[0-9]\+/1.9.22/g" {} +
+
+          # تحديث إعلان Kotlin في settings.gradle / build.gradle إن وجد
+          if [ -f "android/settings.gradle" ]; then
+            sed -i -E 's/(org\.jetbrains\.kotlin\.android["'\'']?\s*version\s*["'\'']?)[0-9]+\.[0-9]+\.[0-9]+/\11.9.22/g' android/settings.gradle
+          fi
+
+          # فرض إصدارات Kotlin stdlib وskip-metadata-version-check للمشاريع الفرعية
+          cat << 'EOF' > /tmp/kotlin_override.gradle
+          allprojects {
+            configurations.all {
+              resolutionStrategy {
+                force 'org.jetbrains.kotlin:kotlin-stdlib:1.9.22'
+                force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.22'
+                force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.22'
+                force 'org.jetbrains.kotlin:kotlin-reflect:1.9.22'
+              }
+            }
+            tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              kotlinOptions {
+                freeCompilerArgs += ["-Xskip-metadata-version-check"]
+              }
+            }
+          }
+          EOF
+
+          if [ -f "android/app/build.gradle" ] && ! grep -q "kotlin_override.gradle" android/app/build.gradle; then
+            echo 'apply from: "/tmp/kotlin_override.gradle"' >> android/app/build.gradle
+          fi
+
+          if [ -f "android/gradle.properties" ]; then
+            grep -q "kotlin.stdlib.default.dependency" android/gradle.properties || echo "kotlin.stdlib.default.dependency=true" >> android/gradle.properties
+          fi
 
       - name: Build release APK with retry on rate limit
         run: |
           set -e
-          for delay in 0 10 20 40; do
+          for delay in 0 15 30 60; do
             if [ "$delay" -gt 0 ]; then
               echo "Waiting ${delay}s before retrying flutter build apk --release..."
               sleep "$delay"
