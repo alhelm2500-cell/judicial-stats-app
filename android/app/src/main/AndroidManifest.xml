@@ -1,11 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android:name" />
     <uses-permission android:name="android:permission.INTERNET" />
 
     <application
         android:label="الإحصائية القضائية"
         android:name="${applicationName}"
-        android:icon="@drawable/ic_launcher_fallback">
+        android:icon="@drawable/ic_launcher_fallback"
+        android:roundIcon="@drawable/ic_launcher_fallback"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
