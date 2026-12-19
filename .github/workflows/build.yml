@@ -32,6 +32,20 @@ jobs:
             flutter create --platforms=android --project-name judicial_stats_app .
           fi
 
+      - name: Ensure MainActivity.kt exists
+        run: |
+          PKG_DIR="android/app/src/main/kotlin/com/hazem/judicialstats"
+          if [ ! -f "$PKG_DIR/MainActivity.kt" ]; then
+            mkdir -p "$PKG_DIR"
+            cat << 'EOF' > "$PKG_DIR/MainActivity.kt"
+          package com.hazem.judicialstats
+
+          import io.flutter.embedding.android.FlutterActivity
+
+          class MainActivity : FlutterActivity()
+          EOF
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
