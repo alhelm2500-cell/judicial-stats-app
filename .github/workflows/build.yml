@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: build-flutter-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -35,19 +40,19 @@ jobs:
       - name: Ensure MainActivity.kt exists
         run: |
           PKG_DIR="android/app/src/main/kotlin/com/hazem/judicialstats"
-          if [ ! -f "$PKG_DIR/MainActivity.kt" ]; then
-            mkdir -p "$PKG_DIR"
-            cat << 'EOF' > "$PKG_DIR/MainActivity.kt"
+          mkdir -p "$PKG_DIR"
+          cat << 'EOF' > "$PKG_DIR/MainActivity.kt"
           package com.hazem.judicialstats
 
           import io.flutter.embedding.android.FlutterActivity
 
           class MainActivity : FlutterActivity()
           EOF
-          fi
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Clean and get dependencies
+        run: |
+          flutter clean
+          flutter pub get
 
       - name: Build release APK
         run: flutter build apk --release
