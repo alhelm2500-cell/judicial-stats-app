@@ -1,25 +1,18 @@
-name: judicial_stats_app
-description: "الإحصائية القضائية - نسخة أندرويد كاملة"
-publish_to: 'none'
-version: 3.0.0+1
+name: judicial_stats
+description: الإحصائية القضائية - تطبيق أندرويد أصلي بـ Flutter
+publish_to: "none"
+version: 1.0.0+1
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: ">=3.3.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  webview_flutter: ^4.9.0
-  path_provider: ^2.1.4
-  share_plus: ^10.0.2
-  url_launcher: ^6.3.0
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^4.0.0
+  file_picker: ^8.1.4
+  path_provider: ^2.1.5
+  share_plus: ^10.1.2
+  url_launcher: ^6.3.1
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/www/index.html
