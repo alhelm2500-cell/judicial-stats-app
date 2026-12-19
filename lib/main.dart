@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,164 +21,191 @@ class JudicialStatsApp extends StatelessWidget {
       title: 'الإحصائية القضائية',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2C3E50)),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B4332)),
         useMaterial3: true,
       ),
-      home: const JudicialWebViewScreen(),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatsHomePage(),
+      ),
     );
   }
 }
 
-class JudicialWebViewScreen extends StatefulWidget {
-  const JudicialWebViewScreen({super.key});
+class StatsHomePage extends StatefulWidget {
+  const StatsHomePage({super.key});
 
   @override
-  State<JudicialWebViewScreen> createState() => _JudicialWebViewScreenState();
+  State<StatsHomePage> createState() => _StatsHomePageState();
 }
 
-class _JudicialWebViewScreenState extends State<JudicialWebViewScreen> {
-  late final WebViewController _controller;
-  bool _isLoading = true;
+class _StatsHomePageState extends State<StatsHomePage> {
+  final TextEditingController _incomingCtrl = TextEditingController(text: '0');
+  final TextEditingController _outgoingCtrl = TextEditingController(text: '0');
+  final TextEditingController _carriedCtrl = TextEditingController(text: '0');
+
+  bool _showStatsPanel = true;
+  String _statusMessage = 'جاهز للعمل — لا يوجد WebView';
+
+  int get _incoming => int.tryParse(_incomingCtrl.text.trim()) ?? 0;
+  int get _outgoing => int.tryParse(_outgoingCtrl.text.trim()) ?? 0;
+  int get _carried => int.tryParse(_carriedCtrl.text.trim()) ?? 0;
+
+  // تحقق توازن بسيط: الوارد = المنصرف + المتداول/المتبقي (قابل للتعديل حسب قاعدتك)
+  bool get _isBalanced => _incoming == (_outgoing + _carried);
+
+  Future<File> _backupFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/judicial_stats_backup.json');
+    final payload = {
+      'app': 'judicial_stats',
+      'package': 'com.hazem.judicialstats',
+      'exported_at': DateTime.now().toIso8601String(),
+      'incoming': _incoming,
+      'outgoing': _outgoing,
+      'carried': _carried,
+    };
+    return file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
+  }
+
+  Future<void> _exportBackup() async {
+    try {
+      final file = await _backupFile();
+      await Share.shareXFiles([XFile(file.path)], text: 'نسخة احتياطية - الإحصائية القضائية');
+      setState(() => _statusMessage = 'تم إنشاء ومشاركة النسخة الاحتياطية بنجاح.');
+    } catch (e) {
+      setState(() => _statusMessage = 'تعذر التصدير: $e');
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json', 'txt'],
+      );
+      if (result == null || result.files.single.path == null) {
+        setState(() => _statusMessage = 'تم إلغاء اختيار الملف.');
+        return;
+      }
+
+      final raw = await File(result.files.single.path!).readAsString();
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        setState(() => _statusMessage = 'صيغة ملف النسخة الاحتياطية غير صالحة.');
+        return;
+      }
+
+      setState(() {
+        _incomingCtrl.text = '${decoded['incoming'] ?? 0}';
+        _outgoingCtrl.text = '${decoded['outgoing'] ?? 0}';
+        _carriedCtrl.text = '${decoded['carried'] ?? 0}';
+        _statusMessage = 'تمت استعادة النسخة الاحتياطية من ${result.files.single.name}.';
+      });
+    } catch (e) {
+      setState(() => _statusMessage = 'فشلت الاستعادة: $e');
+    }
+  }
+
+  Future<void> _openGuide() async {
+    final uri = Uri.parse('https://alhelm2500-cell.github.io/judicial-fees-app/guide.html');
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      setState(() => _statusMessage = 'تعذر فتح الرابط الخارجي.');
+    }
+  }
 
   @override
-  void initState() {
-    super.initState();
-
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFFF0F2F5))
-      ..addJavaScriptChannel(
-        'Android',
-        onMessageReceived: (JavaScriptMessage message) async {
-          await _handleAndroidBridgeMessage(message.message);
-        },
-      )
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (_) async {
-            await _injectAndroidBridge();
-            if (mounted) {
-              setState(() => _isLoading = false);
-            }
-          },
-          onNavigationRequest: (NavigationRequest request) {
-            final uri = Uri.tryParse(request.url);
-            if (uri == null) return NavigationDecision.navigate;
-            if (uri.scheme == 'http' || uri.scheme == 'https') {
-              launchUrl(uri, mode: LaunchMode.externalApplication);
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
-        ),
-      );
-
-    _loadHtmlAsset();
-  }
-
-  Future<void> _loadHtmlAsset() async {
-    final html = await rootBundle.loadString('assets/www/index.html');
-    await _controller.loadHtmlString(html, baseUrl: 'https://app.local/');
-  }
-
-  Future<void> _injectAndroidBridge() async {
-    const js = r'''
-      (function() {
-        if (!window.Android) {
-          window.Android = {};
-        }
-        window.Android.saveFile = function(dataUrlOrContent, fileName) {
-          try {
-            Android.postMessage(JSON.stringify({
-              action: 'saveFile',
-              payload: dataUrlOrContent,
-              fileName: fileName || 'export.json'
-            }));
-          } catch (e) {}
-        };
-        window.Android.showNotification = function(title, body) {
-          try {
-            Android.postMessage(JSON.stringify({
-              action: 'showNotification',
-              title: title || 'الإحصائية القضائية',
-              body: body || ''
-            }));
-          } catch (e) {}
-        };
-      })();
-    ''';
-    await _controller.runJavaScript(js);
-  }
-
-  Future<void> _handleAndroidBridgeMessage(String raw) async {
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final action = decoded['action'] as String?;
-
-      if (action == 'saveFile') {
-        final payload = (decoded['payload'] ?? '').toString();
-        final fileName = (decoded['fileName'] ?? 'backup.json').toString();
-        Uint8List bytes;
-
-        if (payload.startsWith('data:')) {
-          final commaIdx = payload.indexOf(',');
-          final base64Part = commaIdx >= 0 ? payload.substring(commaIdx + 1) : payload;
-          bytes = base64Decode(base64Part);
-        } else {
-          bytes = Uint8List.fromList(utf8.encode(payload));
-        }
-
-        final dir = await getTemporaryDirectory();
-        final file = File('${dir.path}/$fileName');
-        await file.writeAsBytes(bytes, flush: true);
-
-        await Share.shareXFiles(
-          [XFile(file.path)],
-          text: 'ملف من تطبيق الإحصائية القضائية: $fileName',
-        );
-      } else if (action == 'showNotification') {
-        final title = (decoded['title'] ?? 'تنبيه').toString();
-        final body = (decoded['body'] ?? '').toString();
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$title\n$body'),
-            duration: const Duration(seconds: 4),
-          ),
-        );
-      }
-    } catch (_) {}
-  }
-
-  Future<bool> _onWillPop() async {
-    if (await _controller.canGoBack()) {
-      await _controller.goBack();
-      return false;
-    }
-    return true;
+  void dispose() {
+    _incomingCtrl.dispose();
+    _outgoingCtrl.dispose();
+    _carriedCtrl.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        final shouldPop = await _onWillPop();
-        if (shouldPop && context.mounted) {
-          Navigator.of(context).pop();
-        }
-      },
-      child: Scaffold(
-        body: SafeArea(
-          child: Stack(
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الإحصائية القضائية'),
+        actions: [
+          IconButton(
+            tooltip: 'طي/فتح الإحصاءات',
+            onPressed: () => setState(() => _showStatsPanel = !_showStatsPanel),
+            icon: Icon(_showStatsPanel ? Icons.expand_less : Icons.expand_more),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_showStatsPanel)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('ملخص التوازن', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 8),
+                    Text('الوارد: $_incoming | المنصرف: $_outgoing | المتبقي: $_carried'),
+                    const SizedBox(height: 6),
+                    Text(
+                      _isBalanced ? 'الحالة: متوازن' : 'تنبيه: يوجد فرق في الموازنة',
+                      style: TextStyle(
+                        color: _isBalanced ? Colors.green.shade800 : Colors.red.shade800,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _incomingCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'الوارد', border: OutlineInputBorder()),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _outgoingCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'المنصرف', border: OutlineInputBorder()),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _carriedCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'المتبقي / المتداول', border: OutlineInputBorder()),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              WebViewWidget(controller: _controller),
-              if (_isLoading)
-                const Center(child: CircularProgressIndicator()),
+              ElevatedButton.icon(
+                onPressed: _restoreBackup,
+                icon: const Icon(Icons.upload_file),
+                label: const Text('استعادة نسخة احتياطية'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _exportBackup,
+                icon: const Icon(Icons.ios_share),
+                label: const Text('تصدير ومشاركة نسخة'),
+              ),
+              TextButton.icon(
+                onPressed: _openGuide,
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('الدليل'),
+              ),
             ],
           ),
-        ),
+          const SizedBox(height: 16),
+          Text(_statusMessage),
+        ],
       ),
     );
   }
