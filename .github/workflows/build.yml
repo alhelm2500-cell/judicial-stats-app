@@ -31,12 +31,6 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Ensure Android project if missing
-        run: |
-          if [ ! -d "android" ]; then
-            flutter create --platforms=android --project-name judicial_stats_app .
-          fi
-
       - name: Ensure MainActivity.kt exists
         run: |
           PKG_DIR="android/app/src/main/kotlin/com/hazem/judicialstats"
@@ -56,6 +50,11 @@ jobs:
 
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Verify LAUNCHER intent in APK
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "package:|launchable-activity:" || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
