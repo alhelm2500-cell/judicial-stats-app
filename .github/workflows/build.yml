@@ -53,8 +53,14 @@ jobs:
 
       - name: Verify LAUNCHER intent in APK
         run: |
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          "$BUILD_TOOLS/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "package:|launchable-activity:" || true
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          AAPT=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" -name "aapt" -type f 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging "$APK" | grep -E "package:|launchable-activity:" || true
+          else
+            echo "aapt not found; checking APK manifest entries"
+            unzip -l "$APK" | grep -E "AndroidManifest\.xml|classes.*\.dex" || true
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
